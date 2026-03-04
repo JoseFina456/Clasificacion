@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Adivina-Quiz Contable</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #e1bee7);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 300px;
+    }
+
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      font-size: 16px;
+      width: 80%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    #quiz, #feedback {
+      display: none;
+      margin-top: 20px;
+    }
+
+    #pregunta {
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+
+    #racha {
+      font-size: 18px;
+      margin-top: 10px;
+      color: green;
+    }
+
+    button:hover {
+      background-color: #f0f0f0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div class="container" id="login">
+    <h2>Iniciar sesión</h2>
+    <input type="text" id="usuario" placeholder="Usuario"><br>
+    <input type="password" id="clave" placeholder="Contraseña"><br>
+    <button onclick="validarLogin()">Entrar</button>
+    <div id="error" style="color:red;"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="container" id="quiz">
+    <h2 id="saludo"></h2>
+    <div id="pregunta">¿Caja es una cuenta de?</div>
+
+    <!-- Botones de respuesta -->
+    <button onclick="verificar('Activo')">Activo</button>
+    <button onclick="verificar('Pasivo')">Pasivo</button>
+    <button onclick="verificar('Pérdida')">Pérdida</button>
+    <button onclick="verificar('Ganancia')">Ganancia</button>
+
+    <!-- Feedback y racha -->
+    <div id="feedback" style="font-weight:bold;"></div>
+    <div id="racha">Racha: 0</div>
+
+    <!-- Botón para volver a jugar -->
+    <button id="reiniciar" onclick="reiniciarJuego()" style="display:none;">Volver a jugar</button>
+
+    <!-- Botón para cerrar sesión -->
+    <button onclick="mostrarLogin()">Cerrar sesión</button>
+  </div>
+
+  <script>
+    // Usuarios válidos
+    const usuariosValidos = {
+      "admin": "1234",
+      "dany": "contable2025",
+      "usuario1": "clave1"
+    };
+
+    // Cuentas agrupadas por categoría
+    const cuentas = {
+      "Activo": ["Acciones Adquiridas", "Acciones no suscritas", "Acciones por suscribir", "Acciones suscritas",
+        "Almacén de envases", "Alquileres pagados por anticipado", "Anticipo a proveedores",
+        "Anticipo sobre compras", "Anticipo sobre sueldos", "Artículos o productos terminados II",
+        "Artículos o producción en proceso II", "Artículos enviados en consignación",
+        "Artículos recibidos en consignación", "Bancos", "Bonos Comprados", "Caja", "Caja Chica",
+        "Caja y bancos", "Clientes", "Combustibles y Lubricantes (existencia)", "Comisiones Pagadas por anticipado",
+        "Comisiones por cobrar", "Crédito Fiscal", "Construcciones", "Corresponsales (deudor)",
+        "Crédito mercantil", "Cristalería (Existencia)", "Cuentas por cobrar comerciales",
+        "Cuentas por cobrar no comerciales", "Cuentas por cobrar tarjeta de debito o crédito",
+        "Cuenta Promesa", "Deposito en garantía", "Derecho de llave", "Deudores", "Deudores no comerciales",
+        "Deudores comerciales", "Deudores Diversos", "Deudores empleados", "Deudores varios",
+        "Dividendos por cobrar", "Divisas adquiridas", "Documentos por cobrar a corto plazo",
+        "Documentos por cobrar a Largo plazo", "Edificios", "Efectos por cobrar",
+        "Envases en departamento de producción", "Equipo de computación", "Sistemas informáticos",
+        "Equipo de reparto", "Especies fiscales", "Formulas patentadas", "Gastos de organización",
+        "Gastos de constitución", "Gastos de instalación", "Gastos de instalación Fabrica",
+        "Grasas y Aceites (Existencia)", "Herramientas", "Impuesto Sobre la Renta Pagado por anticipado",
+        "ISO por acreditar", "ISR Retenido por Acreditar Sobre Ventas", "ISR Trimestral por Acreditar",
+        "Inmuebles", "Intereses por cobrar", "Intereses Pagados por Anticipado",
+        "Inventario II de mercaderías", "Inventario II de artículos en proceso",
+        "Inventario II de artículos terminados", "Inversiones", "Inversiones a corto plazo",
+        "Inversiones en bonos a corto plazo", "Inversiones en bonos a largo plazo",
+        "Inversiones financieras a corto plazo", "Inversiones financieras a largo plazo",
+        "Inversiones a largo plazo", "Inversiones en valores", "Inversiones en valores a corto plazo",
+        "Inversiones en valores a largo plazo", "IVA Acreditable", "IVA conforme constancias de Exención",
+        "IVA Crédito", "IVA Por cobrar", "IVA por Acreditar", "IVA deudor", "IVA Retenciones por compensar",
+        "Maquinaria", "Marcas y patentes", "Materias prima II", "Materia Prima en aduana",
+        "Materia Prima en transito", "Material de empaque Existencia", "Mercaderías enviadas en consignación",
+        "Mercaderías en transito o en camino", "Mercaderías Recibidas en consignación",
+        "Mercaderías en aduana", "Mobiliario y equipo", "Papeleria y útiles existencia", "Patentes",
+        "Portafolio de inversiones a corto plazo", "Portafolio de inversiones a largo plazo",
+        "Prima de seguro no vencidas", "Productos por cobrar", "Proveeduría Existencia",
+        "Propaganda pagada por anticipado", "Publicidad pagada por anticipada", "Renombre comercial",
+        "Repuestos y accesorios Existencia", "Seguros", "Seguros Anticipados", "Seguros Pagados por anticipado",
+        "Seguros No vencidos", "Señor X Cuenta personal", "Señor X Cuenta particular", "Sistemas Informáticos",
+        "Equipo de computación", "Socio X Cuenta promesa", "Sueldos pagados por anticipado",
+        "Suministros Existencia", "Suscriptores de acciones", "Terrenos", "Útiles y enseres Existencia",
+        "Valores mobiliarios", "Valores mobiliarios a corto plazo", "Valores mobiliarios a largo plazo",
+        "Vehículos", "Vehículos de reparto"
+      ],
+      "Pasivo": ["Acreedores", "Acreedores Hipotecarios", "Acreedores a largo plazo", "Acreedores por prendas en garantía P.C",
+        "Acreedores comerciales", "Acreedores no comerciales", "Alquileres cobrados por anticipado",
+        "Alquileres percibidos no devengados", "Alquileres por pagar", "Amortización acumulada",
+        "Anticipo de clientes", "Anticipo sobre ventas", "Bonos Emitidos", "Bono 14 por pagar", "Capital",
+        "Capital social", "Capital Autorizado", "Comisiones cobrados por anticipado",
+        "Comisiones Percibidas no Devengadas", "Comitentes por mercaderías", "Corresponsales (Acreedor)",
+        "Cuentas por pagar", "Cuentas por pagar comerciales", "Cuentas por pagar no comerciales",
+        "Cuotas Laborales", "Cuotas Laborales por pagar", "Cuotas patronales por pagar", "Debito Fiscal",
+        "Depreciación Acumulada", "Dividendos no retirados o no pagados", "Dividendos por pagar",
+        "Documentos por pagar a corto plazo", "Documentos Endosados", "Documentos descontados",
+        "Documentos por cobrar descontados", "Documentos por pagar a largo plazo", "Donativos por pagar",
+        "Efectos descontados", "Efectos endosados", "Efectos por pagar a corto plazo", "Efectos por pagar a largo plazo",
+        "Estimación para cuentas incobrables", "Estimación para cuentas malas", "Estimación para cuentas dudosas",
+        "Estimación para cuentas de difícil cobro", "Ganancia Pre Impuesto", "Ganancia Pre impuesto y reserva",
+        "Ganancia antes del impuesto", "Ganancia antes del impuesto y la reserva", "Ganancia post Impuesto",
+        "Ganancia Post impuesto y reserva", "Ganancia después del impuesto", "Ganancia después del impuesto y la reserva",
+        "Hipotecas", "Hipotecas a corto plazo", "Hipotecas a largo plazo", "IGGS por pagar", "IGGS Laboral",
+        "Impuestos y contribuciones por pagar", "Impuesto Unico sobre Inmuebles por pagar",
+        "Impuesto Sobre la Renta por pagar", "ISO por pagar", "ISO por pagar sobre facturas especiales",
+        "ISR por pagar sobre ganancias de capital", "ISR Retenido por pagar Sobre Compras",
+        "ISR Retenido por pagar Sobre Compras de materia prima", "ISR Retenido por pagar sobre Rentas de Capital",
+        "ISR Retenido Sobre Pago de dividendos", "Impuesto Sobre la Renta Retenido",
+        "Intereses Percibidos no Devengados", "Intereses cobrados por Anticipado", "Intereses por pagar",
+        "IVA Debito", "IVA Debitable", "IVA por debitar", "IVA por pagar", "IVA por pagar sobre facturas especiales",
+        "IVA Acreedor", "Prestamos bancarios", "Prestamos Bancarios a largo plazo", "Prestamos Bancarios a corto plazo",
+        "Productos Percibidos No Devengados", "Proveedores", "Provision para cuentas incobrables",
+        "Provision para cuentas malas", "Provision para cuentas de difícil cobro", "Provision para cuentas morosas",
+        "Reserva Legal", "Reserva para cuentas incobrables", "Reserva para cuentas de difícil cobro",
+        "Reserva Para cuentas malas", "Reserva para cuentas morosas", "Reserva para indemnización",
+        "Retenciones Laborales", "Retención del Impuesto Sobre la Renta", "Sueldos por pagar",
+        "Superávit Acumulado", "Superávit por Revaluación de activos", "Timbre de prensa retenido", "Ventas por realizar"
+      ],
+      "Pérdida": ["Aguinaldos", "Aguinaldos de administración", "Aguinaldos sala de ventas", "Alquileres", "Alquiler de oficinas",
+        "Alquiler sala de ventas", "Amortización crédito mercantil", "Amortización derecho de llave",
+        "Amortización gastos de constitución", "Amortización gastos de instalación sala de ventas",
+        "Amortización gastos de instalación de administración", "Amortización gastos de instalación de oficinas",
+        "Amortización gastos de organización", "Amortización marcas y patentes", "Amortización de patentes",
+        "Amortización de renombre comercial", "Activos inservibles", "Artículos o productos terminados I",
+        "Bonificación Incentivo de administración", "Bonificación Incentivo sala de ventas", "Bono 14",
+        "Bono 14 sala de ventas", "Bono 14 administración", "Combustibles y Lubricantes consumidos de Ventas",
+        "Combustibles y Lubricantes consumidos de administración", "Comisiones gasto", "Comisiones",
+        "Comisiones sobre ventas", "Comisiones tarjeta de debito o crédito", "Compras", "Compras de mercaderías",
+        "Correo, teléfono y telégrafos", "Cuentas de difícil cobro", "Cuentas dudosas", "Cuentas incobrables",
+        "Cuentas malas", "Cuotas patronales de administración", "Cuotas patronales sala de ventas",
+        "Depreciación construcción de oficina", "Depreciación construcción sala de ventas",
+        "Depreciación Edificios de oficina", "Depreciación Edificios sala de ventas",
+        "Depreciación Inmuebles de oficina", "Depreciación Inmuebles sala de ventas",
+        "Depreciación Mobiliario y Equipo de oficinas", "Depreciación Mobiliario y Equipo sala de ventas",
+        "Depreciación de Cristalería", "Depreciación Vehículos de reparto", "Depreciación Vehículos de Oficina",
+        "Depreciación Vehículos sala de ventas", "Depreciación Equipo de Computación",
+        "Depreciación sistemas informáticos", "Derechos Arancelarios Sobre compras", "Descuentos Concedidos",
+        "Descuentos sobre acciones", "Descuentos sobre ventas", "Devoluciones y rebajas sobre ventas", "Donativos",
+        "Donativos Pagados", "Energía Eléctrica de oficinas", "Energía Eléctrica sala de ventas", "Faltante de caja",
+        "Fletes sobre compras", "Fuerza Motriz", "Fuerza Motriz Sala de ventas", "Fuerza Motriz Oficinas",
+        "Gastos Diversos de administración", "Gastos Diversos sala de ventas", "Gastos generales",
+        "Gastos misceláneos de oficina", "Gastos misceláneos sala de ventas", "Gastos Publicitarios",
+        "Gastos sobre compras", "Grasas y Aceites Consumidos Sala de ventas", "Impuestos y contribuciones de administración",
+        "Impuestos y contribuciones sala de ventas", "Impto. Unico Sobre Muebles sala de ventas",
+        "Impto. Unico Sobre Muebles de administración", "Impuesto Sobre la Renta", "ISR Sobre Ganancias de Capital",
+        "ISR Sobre Rentas de Capital", "ISR Sobre dividendos", "Indemnizaciones de administración",
+        "Indemnizaciones sala de ventas", "Intereses gasto", "Inventario I de Mercaderías",
+        "Inventario I de artículos terminados", "Material de empaque consumido", "Mercaderías I", "Multas y recargos",
+        "Mercaderías Inservibles o estropeadas", "Papelería y útiles consumidos", "Primas de seguro vencidas",
+        "Primas de seguro vencidas de administración", "Primas de seguro vencidas sala de ventas", "Propaganda",
+        "Publicidad", "Regalías", "Recuperación y mantenimiento de vehículos", "Seguros Vencidos",
+        "Seguros Vencidos de administración", "Seguros Vencidos sala de ventas", "Sueldos de administración",
+        "Sueldos sala de ventas", "Sueldos Vendedores", "Suministros Consumidos de oficina",
+        "Suministros Consumidos sala de ventas", "Timbre de prensa", "Útiles y enseres consumidos", "Viáticos"
+      ],
+      "Ganancia": ["Alquileres cobrados", "Alquileres ganados", "Alquileres producto", "Alquileres devengados",
+        "Alquileres percibidos", "Artículos o productos terminados II", "Comisiones cobradas", "Comisiones Percibidas",
+        "Comisiones ganadas", "Comisiones producto", "Créditos Recuperados", "Descuentos sobre compras",
+        "Descuentos sobre compras de materia prima", "Descuentos Percibidos", "Devoluciones y rebajas sobre compras",
+        "Dividendos Percibidos", "Dividendos ganados", "Donativos Percibidos", "Ganancia de capital",
+        "Ganancia en Negociación de Activos", "Ganancia en ventas de activo", "Intereses Devengados",
+        "Intereses Ganados"]
+    };
+
+    let cuentaActual = "";
+    let tipoCorrecto = "";
+    let usuarioActivo = "";
+    let racha = 0;
+    let cuentasRestantes = [];
+
+    // Mezcla aleatoria de elementos
+    function mezclar(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    // Validar login
+    function validarLogin() {
+      const usuario = document.getElementById("usuario").value;
+      const clave = document.getElementById("clave").value;
+
+      if (usuariosValidos[usuario] && usuariosValidos[usuario] === clave) {
+        usuarioActivo = usuario;
+        document.getElementById("login").style.display = "none";
+        document.getElementById("quiz").style.display = "block";
+        document.getElementById("saludo").innerText = `Bienvenido, ${usuarioActivo}. ¡Adivina la categoría contable!`;
+        racha = 0;
+        actualizarRacha();
+        prepararCuentas();
+        generarCuenta();
+      } else {
+        document.getElementById("error").innerText = "Usuario o contraseña incorrectos.";
+      }
+    }
+
+    // Prepara la lista de cuentas únicas mezcladas
+    function prepararCuentas() {
+      cuentasRestantes = [];
+      for (let tipo in cuentas) {
+        cuentas[tipo].forEach(cuenta => {
+          cuentasRestantes.push({ nombre: cuenta, tipo: tipo });
+        });
+      }
+      cuentasRestantes = mezclar(cuentasRestantes);
+    }
+
+    // Muestra la siguiente cuenta si hay disponibles
+    function generarCuenta() {
+      if (cuentasRestantes.length === 0) {
+        document.getElementById("pregunta").innerText = "🎉 ¡Juego completado!";
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("reiniciar").style.display = "inline-block";
+        return;
+      }
+
+      const siguiente = cuentasRestantes.pop();
+      cuentaActual = siguiente.nombre;
+      tipoCorrecto = siguiente.tipo;
+
+      document.getElementById("pregunta").innerText = `¿${cuentaActual} es una cuenta de?`;
+      document.getElementById("feedback").innerText = "";
+      document.getElementById("reiniciar").style.display = "none";
+    }
+
+    // Verifica si la respuesta es correcta y avanza
+    function verificar(respuesta) {
+      const correcto = respuesta === tipoCorrecto;
+
+      if (correcto) {
+        racha++;
+        document.getElementById("feedback").innerText = "✔️ Correcto";
+      } else {
+        racha = 0;
+        document.getElementById("feedback").innerText = `❌ Incorrecto. Era: ${tipoCorrecto}`;
+      }
+
+      actualizarRacha();
+      generarCuenta();
+    }
+
+    // Actualiza la racha en pantalla
+    function actualizarRacha() {
+      document.getElementById("racha").innerText = `Racha: ${racha}`;
+    }
+
+    // Reinicia el juego desde cero
+    function reiniciarJuego() {
+      racha = 0;
+      actualizarRacha();
+      prepararCuentas();
+      generarCuenta();
+    }
+
+    // Cierra sesión y vuelve al login
+    function mostrarLogin() {
+      document.getElementById("quiz").style.display = "none";
+      document.getElementById("login").style.display = "block";
+      document.getElementById("usuario").value = "";
+      document.getElementById("clave").value = "";
+      document.getElementById("error").innerText = "";
+      racha = 0;
+      actualizarRacha();
+    }
+  </script>
+
+</body>
+</html>
